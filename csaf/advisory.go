@@ -40,10 +40,12 @@ const (
 	CSAFBranchCategoryHostName BranchCategory = "host_name"
 	// CSAFBranchCategoryLanguage is the "language" category.
 	CSAFBranchCategoryLanguage BranchCategory = "language"
-	// CSAFBranchCategoryLegacy is the "legacy" category.
+	// CSAFBranchCategoryLegacy is the "legacy" category (CSAF 2.0 only).
 	CSAFBranchCategoryLegacy BranchCategory = "legacy"
 	// CSAFBranchCategoryPatchLevel is the "patch_level" category.
 	CSAFBranchCategoryPatchLevel BranchCategory = "patch_level"
+	// CSAFBranchCategoryPlatform is the "platform" category (CSAF 2.1).
+	CSAFBranchCategoryPlatform BranchCategory = "platform"
 	// CSAFBranchCategoryProductFamily is the "product_family" category.
 	CSAFBranchCategoryProductFamily BranchCategory = "product_family"
 	// CSAFBranchCategoryProductName is the "product_name" category.
@@ -66,6 +68,7 @@ var csafBranchCategoryPattern = alternativesUnmarshal(
 	string(CSAFBranchCategoryLanguage),
 	string(CSAFBranchCategoryLegacy),
 	string(CSAFBranchCategoryPatchLevel),
+	string(CSAFBranchCategoryPlatform),
 	string(CSAFBranchCategoryProductFamily),
 	string(CSAFBranchCategoryProductName),
 	string(CSAFBranchCategoryProductVersion),
@@ -126,6 +129,7 @@ type ProductIdentificationHelper struct {
 	Hashes        *Hashes      `json:"hashes,omitempty"`
 	ModelNumbers  []*string    `json:"model_numbers,omitempty"` // unique elements
 	PURL          *PURL        `json:"purl,omitempty"`
+	PURLs         []*PURL      `json:"purls,omitempty"` // CSAF 2.1, array of PURLs
 	SBOMURLs      []*string    `json:"sbom_urls,omitempty"`
 	SerialNumbers []*string    `json:"serial_numbers,omitempty"` // unique elements
 	SKUs          []*string    `json:"skus,omitempty"`
@@ -230,10 +234,13 @@ var documentCategoryPattern = patternUnmarshal("^[^\\s\\-_\\.](.*[^\\s\\-_\\.])?
 // Version is the version of a document.
 type Version string
 
-// CSAFVersion20 is the current version of CSAF.
+// CSAFVersion20 is version 2.0 of CSAF.
 const CSAFVersion20 Version = "2.0"
 
-var csafVersionPattern = alternativesUnmarshal(string(CSAFVersion20))
+// CSAFVersion21 is version 2.1 of CSAF.
+const CSAFVersion21 Version = "2.1"
+
+var csafVersionPattern = alternativesUnmarshal(string(CSAFVersion20), string(CSAFVersion21))
 
 // TLP provides details about the TLP classification of the document.
 type TLP struct {
@@ -241,10 +248,17 @@ type TLP struct {
 	URL              *string   `json:"url,omitempty"`
 }
 
+// SharingGroup defines a group for sharing distribution (CSAF 2.1).
+type SharingGroup struct {
+	ID   *string `json:"id"`             // required, UUID format
+	Name *string `json:"name,omitempty"` // optional
+}
+
 // DocumentDistribution describes rules for sharing a document.
 type DocumentDistribution struct {
-	Text *string `json:"text,omitempty"`
-	TLP  *TLP    `json:"tlp,omitempty"`
+	SharingGroup *SharingGroup `json:"sharing_group,omitempty"` // CSAF 2.1
+	Text         *string       `json:"text,omitempty"`
+	TLP          *TLP          `json:"tlp,omitempty"`
 }
 
 // DocumentPublisher provides information about the publishing entity.
@@ -333,6 +347,7 @@ type Document struct {
 	CSAFVersion       *Version              `json:"csaf_version"` // required
 	Distribution      *DocumentDistribution `json:"distribution,omitempty"`
 	Lang              *Lang                 `json:"lang,omitempty"`
+	LicenseExpression *string               `json:"license_expression,omitempty"` // CSAF 2.1, SPDX license expression
 	Notes             Notes                 `json:"notes,omitempty"`
 	Publisher         *DocumentPublisher    `json:"publisher"` // required
 	References        References            `json:"references,omitempty"`
@@ -538,18 +553,23 @@ type ProductStatus struct {
 	LastAffected       *Products `json:"last_affected,omitempty"`
 	Recommended        *Products `json:"recommended,omitempty"`
 	UnderInvestigation *Products `json:"under_investigation,omitempty"`
+	Unknown            *Products `json:"unknown,omitempty"` // CSAF 2.1
 }
 
 // RemediationCategory is the category of a remediation.
 type RemediationCategory string
 
 const (
+	// CSAFRemediationCategoryFixPlanned is the "fix_planned" category (CSAF 2.1).
+	CSAFRemediationCategoryFixPlanned RemediationCategory = "fix_planned"
 	// CSAFRemediationCategoryMitigation is the "mitigation" category.
 	CSAFRemediationCategoryMitigation RemediationCategory = "mitigation"
 	// CSAFRemediationCategoryNoFixPlanned is the "no_fix_planned" category.
 	CSAFRemediationCategoryNoFixPlanned RemediationCategory = "no_fix_planned"
 	// CSAFRemediationCategoryNoneAvailable is the "none_available" category.
 	CSAFRemediationCategoryNoneAvailable RemediationCategory = "none_available"
+	// CSAFRemediationCategoryOptionalPatch is the "optional_patch" category (CSAF 2.1).
+	CSAFRemediationCategoryOptionalPatch RemediationCategory = "optional_patch"
 	// CSAFRemediationCategoryVendorFix is the "vendor_fix" category.
 	CSAFRemediationCategoryVendorFix RemediationCategory = "vendor_fix"
 	// CSAFRemediationCategoryWorkaround is the "workaround" category.
@@ -557,9 +577,11 @@ const (
 )
 
 var csafRemediationCategoryPattern = alternativesUnmarshal(
+	string(CSAFRemediationCategoryFixPlanned),
 	string(CSAFRemediationCategoryMitigation),
 	string(CSAFRemediationCategoryNoFixPlanned),
 	string(CSAFRemediationCategoryNoneAvailable),
+	string(CSAFRemediationCategoryOptionalPatch),
 	string(CSAFRemediationCategoryVendorFix),
 	string(CSAFRemediationCategoryWorkaround))
 
@@ -714,6 +736,7 @@ type CVSS3 struct {
 
 // Score specifies information about (at least one) score of the vulnerability and for which
 // products the given value applies. A Score item has at least 2 properties.
+// Used in CSAF 2.0 via "scores" field.
 type Score struct {
 	CVSS2    *CVSS2    `json:"cvss_v2,omitempty"`
 	CVSS3    *CVSS3    `json:"cvss_v3,omitempty"`
@@ -722,6 +745,56 @@ type Score struct {
 
 // Scores is a list of Score elements.
 type Scores []*Score
+
+// QualitativeSeverityRating represents a severity rating on a qualitative scale (CSAF 2.1).
+type QualitativeSeverityRating string
+
+const (
+	// QualitativeSeverityRatingCritical is the "critical" rating.
+	QualitativeSeverityRatingCritical QualitativeSeverityRating = "critical"
+	// QualitativeSeverityRatingHigh is the "high" rating.
+	QualitativeSeverityRatingHigh QualitativeSeverityRating = "high"
+	// QualitativeSeverityRatingMedium is the "medium" rating.
+	QualitativeSeverityRatingMedium QualitativeSeverityRating = "medium"
+	// QualitativeSeverityRatingLow is the "low" rating.
+	QualitativeSeverityRatingLow QualitativeSeverityRating = "low"
+	// QualitativeSeverityRatingNone is the "none" rating.
+	QualitativeSeverityRatingNone QualitativeSeverityRating = "none"
+)
+
+var qualitativeSeverityRatingPattern = alternativesUnmarshal(
+	string(QualitativeSeverityRatingCritical),
+	string(QualitativeSeverityRatingHigh),
+	string(QualitativeSeverityRatingMedium),
+	string(QualitativeSeverityRatingLow),
+	string(QualitativeSeverityRatingNone))
+
+// EPSS contains EPSS (Exploit Prediction Scoring System) data (CSAF 2.1).
+type EPSS struct {
+	Percentile  *string `json:"percentile"`  // required
+	Probability *string `json:"probability"` // required
+	Timestamp   *string `json:"timestamp"`   // required, date-time format
+}
+
+// MetricContent contains the actual metric/score data (CSAF 2.1).
+type MetricContent struct {
+	CVSS2                     *CVSS2                     `json:"cvss_v2,omitempty"`
+	CVSS3                     *CVSS3                     `json:"cvss_v3,omitempty"`
+	CVSS4                     *json.RawMessage           `json:"cvss_v4,omitempty"` // CSAF 2.1, uses CVSS 4.0 schema
+	EPSS                      *EPSS                      `json:"epss,omitempty"`    // CSAF 2.1
+	QualitativeSeverityRating *QualitativeSeverityRating `json:"qualitative_severity_rating,omitempty"` // CSAF 2.1
+	SSVCv2                    *json.RawMessage           `json:"ssvc_v2,omitempty"` // CSAF 2.1, uses SSVC v2 schema
+}
+
+// Metric contains all metadata about the metric including products it applies to (CSAF 2.1).
+type Metric struct {
+	Content  *MetricContent `json:"content"`  // required
+	Products *Products      `json:"products"` // required
+	Source   *string        `json:"source,omitempty"`
+}
+
+// Metrics is a list of Metric elements (CSAF 2.1).
+type Metrics []*Metric
 
 // ThreatCategory is the category of a threat.
 type ThreatCategory string
@@ -760,23 +833,34 @@ type Notes []*Note
 // References is a list of Reference.
 type References []*Reference
 
+// FirstKnownExploitationDate represents a date when exploitation was first known (CSAF 2.1).
+type FirstKnownExploitationDate struct {
+	Date             *string   `json:"date"`              // required
+	ExploitationDate *string   `json:"exploitation_date"` // required
+	GroupIDs         *Products `json:"group_ids,omitempty"`
+	ProductIDs       *Products `json:"product_ids,omitempty"`
+}
+
 // Vulnerability contains all fields that are related to a single vulnerability in the document.
 type Vulnerability struct {
-	Acknowledgements Acknowledgements `json:"acknowledgements,omitempty"`
-	CVE              *CVE             `json:"cve,omitempty"`
-	CWE              *CWE             `json:"cwe,omitempty"`
-	DiscoveryDate    *string          `json:"discovery_date,omitempty"`
-	Flags            Flags            `json:"flags,omitempty"`
-	IDs              VulnerabilityIDs `json:"ids,omitempty"` // unique ID elements
-	Involvements     Involvements     `json:"involvements,omitempty"`
-	Notes            Notes            `json:"notes,omitempty"`
-	ProductStatus    *ProductStatus   `json:"product_status,omitempty"`
-	References       References       `json:"references,omitempty"`
-	ReleaseDate      *string          `json:"release_date,omitempty"`
-	Remediations     Remediations     `json:"remediations,omitempty"`
-	Scores           Scores           `json:"scores,omitempty"`
-	Threats          Threats          `json:"threats,omitempty"`
-	Title            *string          `json:"title,omitempty"`
+	Acknowledgements            Acknowledgements              `json:"acknowledgements,omitempty"`
+	CVE                         *CVE                          `json:"cve,omitempty"`
+	CWE                         *CWE                          `json:"cwe,omitempty"`
+	DisclosureDate              *string                       `json:"disclosure_date,omitempty"`                 // CSAF 2.1
+	DiscoveryDate               *string                       `json:"discovery_date,omitempty"`
+	FirstKnownExploitationDates []*FirstKnownExploitationDate `json:"first_known_exploitation_dates,omitempty"` // CSAF 2.1
+	Flags                       Flags                         `json:"flags,omitempty"`
+	IDs                         VulnerabilityIDs              `json:"ids,omitempty"` // unique ID elements
+	Involvements                Involvements                  `json:"involvements,omitempty"`
+	Metrics                     Metrics                       `json:"metrics,omitempty"` // CSAF 2.1 (replaces scores)
+	Notes                       Notes                         `json:"notes,omitempty"`
+	ProductStatus               *ProductStatus                `json:"product_status,omitempty"`
+	References                  References                    `json:"references,omitempty"`
+	ReleaseDate                 *string                       `json:"release_date,omitempty"`
+	Remediations                Remediations                  `json:"remediations,omitempty"`
+	Scores                      Scores                        `json:"scores,omitempty"` // CSAF 2.0
+	Threats                     Threats                       `json:"threats,omitempty"`
+	Title                       *string                       `json:"title,omitempty"`
 }
 
 // Vulnerabilities is a list of Vulnerability

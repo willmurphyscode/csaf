@@ -82,6 +82,7 @@
               "language",
               "legacy",
               "patch_level",
+              "platform",
               "product_family",
               "product_name",
               "product_version",
@@ -554,7 +555,8 @@
         "csaf_version": {
           "description": "Gives the version of the CSAF specification which the document was generated for.",
           "enum": [
-            "2.0"
+            "2.0",
+            "2.1"
           ],
           "title": "CSAF version",
           "type": "string"
@@ -583,6 +585,8 @@
                   "description": "Provides the TLP label of the document.",
                   "enum": [
                     "AMBER",
+                    "AMBER+STRICT",
+                    "CLEAR",
                     "GREEN",
                     "RED",
                     "WHITE"
@@ -631,6 +635,7 @@
               "enum": [
                 "coordinator",
                 "discoverer",
+                "multiplier",
                 "other",
                 "translator",
                 "user",
@@ -1253,9 +1258,11 @@
                 "category": {
                   "description": "Specifies the category which this remediation belongs to.",
                   "enum": [
+                    "fix_planned",
                     "mitigation",
                     "no_fix_planned",
                     "none_available",
+                    "optional_patch",
                     "vendor_fix",
                     "workaround"
                   ],

@@ -78,8 +78,10 @@
                       "enum": [
                         "UNLABELED",
                         "WHITE",
+                        "CLEAR",
                         "GREEN",
                         "AMBER",
+                        "AMBER+STRICT",
                         "RED"
                       ],
                       "title": "TLP label",

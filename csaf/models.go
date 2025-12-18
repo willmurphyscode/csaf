@@ -27,12 +27,16 @@ type TLPLabel string
 const (
 	// TLPLabelUnlabeled is the 'UNLABELED' policy.
 	TLPLabelUnlabeled = "UNLABELED"
-	// TLPLabelWhite is the 'WHITE' policy.
+	// TLPLabelWhite is the 'WHITE' policy (TLP 1.0, deprecated in TLP 2.0).
 	TLPLabelWhite = "WHITE"
+	// TLPLabelClear is the 'CLEAR' policy (TLP 2.0, replaces WHITE).
+	TLPLabelClear = "CLEAR"
 	// TLPLabelGreen is the 'GREEN' policy.
 	TLPLabelGreen = "GREEN"
 	// TLPLabelAmber is the 'AMBER' policy.
 	TLPLabelAmber = "AMBER"
+	// TLPLabelAmberStrict is the 'AMBER+STRICT' policy (TLP 2.0).
+	TLPLabelAmberStrict = "AMBER+STRICT"
 	// TLPLabelRed is the 'RED' policy.
 	TLPLabelRed = "RED"
 )
@@ -40,8 +44,10 @@ const (
 var tlpLabelPattern = alternativesUnmarshal(
 	TLPLabelUnlabeled,
 	TLPLabelWhite,
+	TLPLabelClear,
 	TLPLabelGreen,
 	TLPLabelAmber,
+	TLPLabelAmberStrict,
 	TLPLabelRed,
 )
 
@@ -94,6 +100,8 @@ const (
 	CSAFCategoryCoordinator Category = "coordinator"
 	// CSAFCategoryDiscoverer is the "discoverer" category.
 	CSAFCategoryDiscoverer Category = "discoverer"
+	// CSAFCategoryMultiplier is the "multiplier" category (CSAF 2.1).
+	CSAFCategoryMultiplier Category = "multiplier"
 	// CSAFCategoryOther is the "other" category.
 	CSAFCategoryOther Category = "other"
 	// CSAFCategoryTranslator is the "translator" category.
@@ -107,6 +115,7 @@ const (
 var csafCategoryPattern = alternativesUnmarshal(
 	string(CSAFCategoryCoordinator),
 	string(CSAFCategoryDiscoverer),
+	string(CSAFCategoryMultiplier),
 	string(CSAFCategoryOther),
 	string(CSAFCategoryTranslator),
 	string(CSAFCategoryUser),
@@ -124,10 +133,13 @@ type Publisher struct {
 // MetadataVersion is the metadata version of the feed.
 type MetadataVersion string
 
-// MetadataVersion20 is the current version of the schema.
+// MetadataVersion20 is version 2.0 of the schema.
 const MetadataVersion20 MetadataVersion = "2.0"
 
-var metadataVersionPattern = alternativesUnmarshal(string(MetadataVersion20))
+// MetadataVersion21 is version 2.1 of the schema.
+const MetadataVersion21 MetadataVersion = "2.1"
+
+var metadataVersionPattern = alternativesUnmarshal(string(MetadataVersion20), string(MetadataVersion21))
 
 // MetadataRole is the role of the feed.
 type MetadataRole string
@@ -185,10 +197,13 @@ type AggregatorVersion string
 const (
 	// AggregatorVersion20 is version 2.0 of the aggregator.
 	AggregatorVersion20 AggregatorVersion = "2.0"
+	// AggregatorVersion21 is version 2.1 of the aggregator.
+	AggregatorVersion21 AggregatorVersion = "2.1"
 )
 
 var aggregatorVersionPattern = alternativesUnmarshal(
 	string(AggregatorVersion20),
+	string(AggregatorVersion21),
 )
 
 // AggregatorInfo reflects the 'aggregator' object in the aggregator.
